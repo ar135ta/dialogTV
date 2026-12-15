@@ -1,270 +1,399 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Joni TV - Online TV</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Joni TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#12151d; --panel2:#181c27; --line:rgba(255,255,255,.07);
+    --text:#eceef4; --muted:#8a90a2; --accent:#e5b76b; --accent2:#c98f3a; --danger:#ef6b6b; --ok:#5fd39a;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);
+    background-image:radial-gradient(900px 500px at 85% -10%,rgba(229,183,107,.10),transparent 60%),
+                     radial-gradient(700px 500px at -10% 110%,rgba(90,110,200,.10),transparent 60%);
+    background-attachment:fixed;-webkit-font-smoothing:antialiased;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(11,13,18,.7);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1306;
+  }
+  .brand h1{font-family:'Playfair Display',serif;font-size:1.35rem;letter-spacing:.3px}
+  .brand h1 span{color:var(--accent)}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);padding:10px 16px;border-radius:12px;
+    font:500 .875rem Inter,sans-serif;transition:.2s;
+  }
+  .btn:hover{border-color:rgba(229,183,107,.5);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1306;border:0;font-weight:600}
+  .btn svg{width:16px;height:16px}
 
-    <!-- Shaka Player -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.12.8/shaka-player.compiled.js"></script>
+  main{
+    display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;
+    padding:clamp(16px,3vw,32px) clamp(16px,4vw,40px);max-width:1500px;margin:0 auto;
+  }
+  .stage{min-width:0}
+  .player-wrap{
+    position:relative;aspect-ratio:16/9;background:#000;border-radius:var(--radius);overflow:hidden;
+    border:1px solid var(--line);box-shadow:0 30px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(229,183,107,.04);
+  }
+  video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;text-align:center;padding:24px;background:rgba(8,9,13,.82);backdrop-filter:blur(6px);
+    transition:opacity .3s;
+  }
+  .overlay.hide{opacity:0;pointer-events:none}
+  .spinner{width:42px;height:42px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--accent);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .overlay p{color:var(--muted);font-size:.9rem;max-width:420px;line-height:1.5}
+  .overlay.error p{color:#f3b0b0}
+  .overlay.error .spinner{display:none}
+  .overlay .play-big{
+    width:78px;height:78px;border-radius:50%;border:0;cursor:pointer;display:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1306;place-items:center;
+    box-shadow:0 10px 40px rgba(229,183,107,.35);
+  }
+  .overlay.idle .play-big{display:grid}
+  .overlay.idle .spinner{display:none}
+  .overlay .play-big svg{width:32px;height:32px;margin-left:4px}
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  .now{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px}
+  .now h2{font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,1.9rem)}
+  .live{
+    display:inline-flex;align-items:center;gap:8px;font-size:.75rem;font-weight:600;letter-spacing:1.2px;
+    color:var(--danger);background:rgba(239,107,107,.1);padding:6px 12px;border-radius:999px;margin-top:8px;
+  }
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--danger);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .meta{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:.75rem;color:var(--muted);border:1px solid var(--line);padding:6px 12px;border-radius:999px;background:var(--panel)}
+  .chip b{color:var(--text);font-weight:600}
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #080b12;
-            color: #ffffff;
-        }
+  aside{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;max-height:calc(100vh - 130px);position:sticky;top:90px;
+    overflow:hidden;align-self:start;
+  }
+  .aside-head{padding:18px 18px 12px}
+  .aside-head h3{font-size:.8rem;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);font-weight:600;margin-bottom:12px}
+  .search{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:11px 14px;border-radius:12px;font:400 .9rem Inter,sans-serif;outline:0;transition:.2s;
+  }
+  .search:focus{border-color:rgba(229,183,107,.5)}
+  .list{overflow-y:auto;padding:6px 10px 12px;display:flex;flex-direction:column;gap:6px}
+  .list::-webkit-scrollbar{width:6px}.list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:6px}
+  .ch{
+    display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;cursor:pointer;
+    border:1px solid transparent;transition:.2s;position:relative;
+  }
+  .ch:hover{background:var(--panel2)}
+  .ch.active{background:linear-gradient(90deg,rgba(229,183,107,.14),rgba(229,183,107,.03));border-color:rgba(229,183,107,.35)}
+  .ch .ico{
+    width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:var(--panel2);border:1px solid var(--line);font-weight:700;color:var(--accent);font-size:.95rem;
+  }
+  .ch .txt{flex:1;min-width:0}
+  .ch .name{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch .sub{font-size:.75rem;color:var(--muted);margin-top:2px}
+  .ch .del{
+    opacity:0;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px;transition:.2s;
+  }
+  .ch:hover .del{opacity:1}.ch .del:hover{color:var(--danger);background:rgba(239,107,107,.1)}
+  .empty{padding:24px;text-align:center;color:var(--muted);font-size:.85rem}
 
-        header {
-            background: #111827;
-            padding: 18px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #e50914;
-        }
+  /* modal */
+  dialog{
+    margin:auto;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);
+    width:min(560px,calc(100% - 28px));padding:0;box-shadow:0 40px 100px rgba(0,0,0,.7);
+  }
+  dialog::backdrop{background:rgba(5,6,9,.7);backdrop-filter:blur(6px)}
+  .m-head{padding:22px 24px 6px}
+  .m-head h3{font-family:'Playfair Display',serif;font-size:1.4rem}
+  .m-head p{color:var(--muted);font-size:.85rem;margin-top:6px;line-height:1.5}
+  .m-body{padding:14px 24px}
+  textarea{
+    width:100%;min-height:190px;resize:vertical;background:var(--panel2);border:1px solid var(--line);
+    color:var(--text);border-radius:14px;padding:14px;font:400 .8rem/1.55 ui-monospace,Menlo,Consolas,monospace;outline:0;
+  }
+  textarea:focus{border-color:rgba(229,183,107,.5)}
+  .m-foot{display:flex;justify-content:flex-end;gap:10px;padding:8px 24px 22px}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;pointer-events:none;
+    background:var(--panel2);border:1px solid var(--line);padding:12px 18px;border-radius:12px;font-size:.875rem;
+    transition:.3s;z-index:50;box-shadow:0 10px 40px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
 
-        .logo {
-            font-size: 28px;
-            font-weight: bold;
-            color: #e50914;
-        }
-
-        .logo span {
-            color: white;
-        }
-
-        .status {
-            font-size: 13px;
-            color: #22c55e;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: auto;
-            padding: 25px 15px;
-        }
-
-        .channel-title {
-            font-size: 24px;
-            margin-bottom: 15px;
-        }
-
-        .player-wrapper {
-            background: #000;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 0 30px rgba(229, 9, 20, 0.15);
-            border: 1px solid #252b38;
-        }
-
-        video {
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            display: block;
-            background: black;
-        }
-
-        .channel-info {
-            background: #111827;
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
-        .channel-name {
-            font-size: 20px;
-            font-weight: bold;
-        }
-
-        .live-badge {
-            background: #e50914;
-            color: white;
-            padding: 5px 12px;
-            border-radius: 5px;
-            font-size: 12px;
-            font-weight: bold;
-            margin-right: 10px;
-        }
-
-        .controls button {
-            background: #e50914;
-            border: none;
-            color: white;
-            padding: 10px 18px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            margin-left: 5px;
-        }
-
-        .controls button:hover {
-            background: #b20710;
-        }
-
-        .message {
-            padding: 15px;
-            text-align: center;
-            color: #9ca3af;
-            font-size: 14px;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 25px;
-            color: #6b7280;
-            font-size: 13px;
-        }
-
-        @media (max-width: 600px) {
-            header {
-                padding: 15px;
-            }
-
-            .logo {
-                font-size: 22px;
-            }
-
-            .channel-title {
-                font-size: 20px;
-            }
-
-            .channel-info {
-                padding: 15px;
-            }
-        }
-    </style>
+  @media (max-width:980px){
+    main{grid-template-columns:1fr}
+    aside{position:static;max-height:none}
+    .list{max-height:360px}
+  }
+  @media (max-width:520px){
+    .btn span.lbl{display:none}
+    .btn{padding:10px 12px}
+    .player-wrap{border-radius:14px}
+  }
+</style>
 </head>
-
 <body>
 
 <header>
-    <div class="logo">JONI <span>TV</span></div>
-    <div class="status">● ONLINE TV</div>
+  <div class="brand">
+    <div class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M8 2l4 4 4-4"/></svg>
+    </div>
+    <h1>Joni <span>TV</span></h1>
+  </div>
+  <button class="btn primary" id="openAdd">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    <span class="lbl">Tambah Channel</span>
+  </button>
 </header>
 
-<div class="container">
-
-    <div class="channel-title">
-        Live Streaming
+<main>
+  <section class="stage">
+    <div class="player-wrap" id="wrap">
+      <video id="video" playsinline controls autoplay></video>
+      <div class="overlay" id="overlay">
+        <div class="spinner"></div>
+        <button class="play-big" id="playBig" aria-label="Putar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <p id="overlayText">Memuat siaran…</p>
+      </div>
     </div>
-
-    <div class="player-wrapper">
-
-        <video id="video"
-               controls
-               autoplay
-               playsinline>
-        </video>
-
-        <div class="channel-info">
-
-            <div>
-                <span class="live-badge">LIVE</span>
-                <span class="channel-name">Joni TV</span>
-            </div>
-
-            <div class="controls">
-                <button onclick="playVideo()">▶ Play</button>
-                <button onclick="pauseVideo()">⏸ Pause</button>
-                <button onclick="fullscreen()">⛶ Fullscreen</button>
-            </div>
-
-        </div>
-
+    <div class="now">
+      <div>
+        <h2 id="nowName">—</h2>
+        <div class="live"><i></i>LIVE</div>
+      </div>
+      <div class="meta">
+        <span class="chip">Resolusi <b id="resInfo">—</b></span>
+        <span class="chip">Bitrate <b id="brInfo">—</b></span>
+        <span class="chip">DRM <b>ClearKey</b></span>
+      </div>
     </div>
+  </section>
 
-    <div class="message" id="message">
-        Menghubungkan ke server streaming...
+  <aside>
+    <div class="aside-head">
+      <h3>Daftar Channel</h3>
+      <input class="search" id="search" type="search" placeholder="Cari channel…" autocomplete="off">
     </div>
+    <div class="list" id="list"></div>
+  </aside>
+</main>
 
-</div>
+<dialog id="dlg">
+  <form method="dialog">
+    <div class="m-head">
+      <h3>Tambah Channel</h3>
+      <p>Tempel data channel dengan format yang sama seperti contoh. Beberapa channel boleh ditempel sekaligus.</p>
+    </div>
+    <div class="m-body">
+      <textarea id="addText" spellcheck="false" placeholder="Channel Name= Nama TV
+#KODIPROP:inputstream.adaptive.license_type=clearkey
+#KODIPROP:inputstream.adaptive.license_key=KID:KEY
+https://contoh.com/stream.mpd"></textarea>
+    </div>
+    <div class="m-foot">
+      <button class="btn" value="cancel">Batal</button>
+      <button class="btn primary" id="saveAdd" value="default">Simpan</button>
+    </div>
+  </form>
+</dialog>
 
-<div class="footer">
-    © 2026 Joni TV | Online Television Player
-</div>
+<div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.10.12/dist/shaka-player.compiled.js"></script>
 <script>
-    const video = document.getElementById('video');
-    const message = document.getElementById('message');
+(() => {
+  /* ---------- Data channel bawaan ---------- */
+  const DEFAULT_CHANNELS = [
+    {
+      name: "Joni TV",
+      url: "https://otte.live.fly.ww.aiv-cdn.net/bom-nitro/live/clients/dash/enc/puehlftk5j/out/v1/f7f0da1ee112481ca0024e6d4dd97f4a/cenc.mpd",
+      drm: "clearkey",
+      key: "f3df7843080ae743bf865dc5fdf64c68:567c863bc12eb74788ea74888c042e1b"
+    }
+  ];
 
-    const manifestUri =
-        'https://otte.live.fly.ww.aiv-cdn.net/bom-nitro/live/clients/dash/enc/puehlftk5j/out/v1/f7f0da1ee112481ca0024e6d4dd97f4a/cenc.mpd';
+  const STORE = "jonitv.channels.v1";
+  const LAST  = "jonitv.last";
+  const $ = id => document.getElementById(id);
+  const video = $("video"), overlay = $("overlay"), overlayText = $("overlayText");
 
-    // ClearKey configuration
-    const clearKeys = {
-        'f3df7843080ae743bf865dc5fdf64c68':
-        '567c863bc12eb74788ea74888c042e1b'
-    };
+  let custom = [];
+  try { custom = JSON.parse(localStorage.getItem(STORE)) || []; } catch(e) {}
+  const all = () => [...DEFAULT_CHANNELS, ...custom];
 
-    async function initPlayer() {
-        shaka.polyfill.installAll();
+  let current = null, player = null, statsTimer = null;
 
-        if (!shaka.Player.isBrowserSupported()) {
-            message.innerText = 'Browser tidak mendukung streaming ini.';
-            return;
-        }
+  /* ---------- Utilitas UI ---------- */
+  function toast(msg){
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove("show"), 2600);
+  }
+  function setOverlay(state, text){
+    overlay.className = "overlay" + (state ? " " + state : "");
+    if (text) overlayText.textContent = text;
+  }
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        const player = new shaka.Player(video);
+  /* ---------- Daftar channel ---------- */
+  function renderList(){
+    const q = $("search").value.trim().toLowerCase();
+    const box = $("list"); box.innerHTML = "";
+    const items = all().filter(c => c.name.toLowerCase().includes(q));
+    if (!items.length){ box.innerHTML = '<div class="empty">Channel tidak ditemukan.</div>'; return; }
+    items.forEach(c => {
+      const isCustom = custom.includes(c);
+      const el = document.createElement("div");
+      el.className = "ch" + (current && current.url === c.url ? " active" : "");
+      el.innerHTML = `
+        <div class="ico">${esc(c.name.trim().charAt(0).toUpperCase() || "T")}</div>
+        <div class="txt"><div class="name">${esc(c.name)}</div><div class="sub">${c.drm ? "DASH · Terenkripsi" : "Siaran langsung"}</div></div>
+        ${isCustom ? '<button class="del" title="Hapus" aria-label="Hapus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' : ''}`;
+      el.addEventListener("click", () => play(c));
+      const del = el.querySelector(".del");
+      if (del) del.addEventListener("click", e => {
+        e.stopPropagation();
+        custom = custom.filter(x => x !== c);
+        localStorage.setItem(STORE, JSON.stringify(custom));
+        renderList(); toast("Channel dihapus");
+      });
+      box.appendChild(el);
+    });
+  }
 
-        // DRM ClearKey
-        player.configure({
-            drm: {
-                clearKeys: clearKeys
-            }
+  /* ---------- Pemutar ---------- */
+  async function initPlayer(){
+    shaka.polyfill.installAll();
+    if (!shaka.Player.isBrowserSupported()){
+      setOverlay("error", "Browser Anda tidak mendukung pemutar ini. Gunakan Chrome, Edge, Firefox, atau Safari terbaru.");
+      return false;
+    }
+    player = new shaka.Player();
+    await player.attach(video);
+    player.configure({
+      streaming:{ bufferingGoal:30, rebufferingGoal:2, retryParameters:{maxAttempts:4, baseDelay:800, backoffFactor:2} },
+      abr:{ enabled:true }
+    });
+    player.addEventListener("error", e => fail(e.detail));
+    player.addEventListener("buffering", e => { if (e.buffering) setOverlay("", "Buffering…"); else setOverlay("hide"); });
+    video.addEventListener("playing", () => setOverlay("hide"));
+    return true;
+  }
+
+  function fail(err){
+    console.error("Shaka error:", err);
+    let msg = "Siaran tidak dapat diputar.";
+    const c = err && err.code;
+    if (c === 1001 || c === 1002 || c === 1003) msg = "Gagal terhubung ke server siaran. Kemungkinan diblokir CORS/wilayah, atau link sudah tidak aktif.";
+    else if (c >= 6000 && c < 7000) msg = "Gagal memproses DRM. Periksa kembali kunci ClearKey (KID:KEY).";
+    else if (c >= 4000 && c < 5000) msg = "Format siaran tidak dapat dibaca oleh browser.";
+    setOverlay("error", msg + (c ? `  (kode ${c})` : ""));
+  }
+
+  async function play(ch){
+    current = ch;
+    localStorage.setItem(LAST, ch.url);
+    $("nowName").textContent = ch.name;
+    $("resInfo").textContent = "—"; $("brInfo").textContent = "—";
+    renderList();
+    setOverlay("", "Memuat " + ch.name + "…");
+
+    try {
+      await player.unload();
+      const cfg = { drm: { clearKeys: {} } };
+      if (ch.drm === "clearkey" && ch.key){
+        ch.key.split(",").forEach(pair => {
+          const [kid, k] = pair.trim().split(":");
+          if (kid && k) cfg.drm.clearKeys[kid.trim()] = k.trim();
         });
+      }
+      player.configure(cfg);
+      await player.load(ch.url);
+      try { await video.play(); }
+      catch(_) { setOverlay("idle", "Ketuk tombol untuk memulai siaran"); }
+    } catch (e) { fail(e); }
+  }
 
-        player.addEventListener('error', function(event) {
-            console.error('Shaka Error:', event.detail);
-            message.innerText =
-                'Terjadi kesalahan saat memuat streaming.';
-        });
+  $("playBig").addEventListener("click", () => { video.play().then(()=>setOverlay("hide")); });
 
-        try {
-            await player.load(manifestUri);
+  function startStats(){
+    clearInterval(statsTimer);
+    statsTimer = setInterval(() => {
+      if (!player) return;
+      const t = player.getVariantTracks().find(t => t.active);
+      if (t){
+        $("resInfo").textContent = t.height ? t.height + "p" : "—";
+        $("brInfo").textContent = (t.bandwidth/1e6).toFixed(1) + " Mbps";
+      }
+    }, 2000);
+  }
 
-            message.innerText = 'Joni TV berhasil terhubung!';
+  /* ---------- Parser format channel ---------- */
+  function parse(text){
+    const out = []; let cur = {};
+    text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+      let m;
+      if ((m = line.match(/^channel\s*name\s*=\s*(.+)$/i))){
+        if (cur.url) out.push(cur);
+        cur = { name: m[1].trim() };
+      } else if ((m = line.match(/^#KODIPROP:inputstream\.adaptive\.license_type=(.+)$/i))){
+        cur.drm = m[1].trim().toLowerCase();
+      } else if ((m = line.match(/^#KODIPROP:inputstream\.adaptive\.license_key=(.+)$/i))){
+        cur.key = m[1].trim();
+      } else if (/^https?:\/\//i.test(line)){
+        cur.url = line;
+        if (!cur.name) cur.name = "Channel " + (all().length + out.length + 1);
+        out.push(cur); cur = {};
+      }
+    });
+    return out;
+  }
 
-            video.play().catch(() => {
-                message.innerText =
-                    'Streaming siap. Tekan tombol Play.';
-            });
+  /* ---------- Modal tambah channel ---------- */
+  const dlg = $("dlg");
+  $("openAdd").addEventListener("click", () => { $("addText").value = ""; dlg.showModal(); });
+  $("saveAdd").addEventListener("click", e => {
+    const items = parse($("addText").value);
+    if (!items.length){ e.preventDefault(); toast("Format tidak valid — pastikan ada link http(s)."); return; }
+    let added = 0;
+    items.forEach(it => { if (!all().some(c => c.url === it.url)){ custom.push(it); added++; } });
+    localStorage.setItem(STORE, JSON.stringify(custom));
+    renderList(); toast(added + " channel ditambahkan");
+    if (added) play(items[0]);
+  });
 
-        } catch (error) {
-            console.error(error);
-            message.innerText =
-                'Gagal memuat streaming. Periksa koneksi atau akses stream.';
-        }
-    }
+  $("search").addEventListener("input", renderList);
 
-    function playVideo() {
-        video.play();
-    }
-
-    function pauseVideo() {
-        video.pause();
-    }
-
-    function fullscreen() {
-        if (video.requestFullscreen) {
-            video.requestFullscreen();
-        } else if (video.webkitEnterFullscreen) {
-            video.webkitEnterFullscreen();
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', initPlayer);
+  /* ---------- Mulai ---------- */
+  (async function(){
+    renderList();
+    if (!(await initPlayer())) return;
+    startStats();
+    const last = localStorage.getItem(LAST);
+    play(all().find(c => c.url === last) || all()[0]);
+  })();
+})();
 </script>
-
 </body>
 </html>
