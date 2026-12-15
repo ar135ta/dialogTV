@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joni TV - Online TV</title>
+
+    <!-- Shaka Player -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.12.8/shaka-player.compiled.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080b12;
+            color: #ffffff;
+        }
+
+        header {
+            background: #111827;
+            padding: 18px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e50914;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: #e50914;
+        }
+
+        .logo span {
+            color: white;
+        }
+
+        .status {
+            font-size: 13px;
+            color: #22c55e;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 25px 15px;
+        }
+
+        .channel-title {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .player-wrapper {
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(229, 9, 20, 0.15);
+            border: 1px solid #252b38;
+        }
+
+        video {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            display: block;
+            background: black;
+        }
+
+        .channel-info {
+            background: #111827;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .channel-name {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .live-badge {
+            background: #e50914;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .controls button {
+            background: #e50914;
+            border: none;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 5px;
+        }
+
+        .controls button:hover {
+            background: #b20710;
+        }
+
+        .message {
+            padding: 15px;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 14px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 15px;
+            }
+
+            .logo {
+                font-size: 22px;
+            }
+
+            .channel-title {
+                font-size: 20px;
+            }
+
+            .channel-info {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">JONI <span>TV</span></div>
+    <div class="status">● ONLINE TV</div>
+</header>
+
+<div class="container">
+
+    <div class="channel-title">
+        Live Streaming
+    </div>
+
+    <div class="player-wrapper">
+
+        <video id="video"
+               controls
+               autoplay
+               playsinline>
+        </video>
+
+        <div class="channel-info">
+
+            <div>
+                <span class="live-badge">LIVE</span>
+                <span class="channel-name">Joni TV</span>
+            </div>
+
+            <div class="controls">
+                <button onclick="playVideo()">▶ Play</button>
+                <button onclick="pauseVideo()">⏸ Pause</button>
+                <button onclick="fullscreen()">⛶ Fullscreen</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="message" id="message">
+        Menghubungkan ke server streaming...
+    </div>
+
+</div>
+
+<div class="footer">
+    © 2026 Joni TV | Online Television Player
+</div>
+
+<script>
+    const video = document.getElementById('video');
+    const message = document.getElementById('message');
+
+    const manifestUri =
+        'https://otte.live.fly.ww.aiv-cdn.net/bom-nitro/live/clients/dash/enc/puehlftk5j/out/v1/f7f0da1ee112481ca0024e6d4dd97f4a/cenc.mpd';
+
+    // ClearKey configuration
+    const clearKeys = {
+        'f3df7843080ae743bf865dc5fdf64c68':
+        '567c863bc12eb74788ea74888c042e1b'
+    };
+
+    async function initPlayer() {
+        shaka.polyfill.installAll();
+
+        if (!shaka.Player.isBrowserSupported()) {
+            message.innerText = 'Browser tidak mendukung streaming ini.';
+            return;
+        }
+
+        const player = new shaka.Player(video);
+
+        // DRM ClearKey
+        player.configure({
+            drm: {
+                clearKeys: clearKeys
+            }
+        });
+
+        player.addEventListener('error', function(event) {
+            console.error('Shaka Error:', event.detail);
+            message.innerText =
+                'Terjadi kesalahan saat memuat streaming.';
+        });
+
+        try {
+            await player.load(manifestUri);
+
+            message.innerText = 'Joni TV berhasil terhubung!';
+
+            video.play().catch(() => {
+                message.innerText =
+                    'Streaming siap. Tekan tombol Play.';
+            });
+
+        } catch (error) {
+            console.error(error);
+            message.innerText =
+                'Gagal memuat streaming. Periksa koneksi atau akses stream.';
+        }
+    }
+
+    function playVideo() {
+        video.play();
+    }
+
+    function pauseVideo() {
+        video.pause();
+    }
+
+    function fullscreen() {
+        if (video.requestFullscreen) {
+            video.requestFullscreen();
+        } else if (video.webkitEnterFullscreen) {
+            video.webkitEnterFullscreen();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', initPlayer);
+</script>
+
+</body>
+</html>
